@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Catat Uang v1.006</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:#f5f5f5;color:#1a1a2e}
+.root{max-width:960px;margin:0 auto;padding:0 12px 40px}
+.header{padding:28px 0 8px;text-align:center}
+.brand{font-size:24px;font-weight:700;letter-spacing:-.5px}
+.ver{font-size:11px;color:#888;margin-top:2px;letter-spacing:1px}
+.tabs{display:flex;gap:4px;border-bottom:2px solid #e8e8e8;margin-bottom:16px;overflow-x:auto}
+.tab{flex:1;padding:10px 8px;border:none;background:none;cursor:pointer;font-size:13px;font-weight:500;color:#888;display:flex;align-items:center;justify-content:center;gap:6px;border-bottom:2px solid transparent;margin-bottom:-2px;white-space:nowrap;font-family:inherit}
+.tab.active{color:#1a1a2e;border-bottom-color:#1a1a2e;font-weight:600}
+.toolbar{display:flex;gap:8px;justify-content:center;margin-bottom:20px;flex-wrap:wrap}
+.btn-tool{padding:7px 14px;border:1px solid #d0d0d0;background:#fff;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:5px;color:#1a1a2e}
+.btn-tool:hover{background:#f0f0f0}
+.btn-export{border-color:#2e7d32;color:#2e7d32}.btn-export:hover{background:#e8f5e9}
+.btn-import{border-color:#1565c0;color:#1565c0}.btn-import:hover{background:#e3f2fd}
+.btn-reset{border-color:#c62828;color:#c62828}.btn-reset:hover{background:#ffebee}
+.card{background:#fff;border:1px solid #e8e8e8;border-radius:10px;padding:20px;margin-bottom:16px}
+.card-title{font-size:16px;font-weight:700;margin-bottom:16px}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+label.field{display:flex;flex-direction:column;font-size:12px;font-weight:600;color:#555;gap:4px}
+.inp{padding:8px 10px;border:1px solid #d0d0d0;border-radius:6px;font-size:14px;font-family:inherit;outline:none;width:100%}
+.inp:focus{border-color:#1a1a2e}
+.btn-row{margin-top:14px;display:flex;gap:8px}
+.btn-p{padding:8px 20px;background:#1a1a2e;color:#fff;border:none;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit}
+.btn-p:hover{background:#2d2d4e}
+.btn-s{padding:8px 20px;background:#fff;color:#1a1a2e;border:1px solid #d0d0d0;border-radius:6px;font-size:13px;cursor:pointer;font-family:inherit}
+.btn-sm{background:none;border:none;cursor:pointer;font-size:15px;padding:2px 4px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:8px 10px;border-bottom:2px solid #e0e0e0;font-size:11px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.5px;white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid #f0f0f0;white-space:nowrap}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.row-alt{background:#fafafa}
+.total-row{background:#f0f4e8}
+.section-head{font-size:14px;font-weight:700;padding:8px 12px;border-left:4px solid #333;margin-bottom:8px;color:#333}
+.net-worth{display:flex;justify-content:space-between;align-items:center;padding:16px 12px;border-top:3px double #333;margin-top:8px;font-size:16px;font-weight:600}
+.nw-val{font-size:22px;font-weight:700}
+.green{color:#2e7d32}.red{color:#c62828}.blue{color:#1565c0}
+.empty{padding:24px;text-align:center;color:#aaa;font-size:14px}
+.add-form{margin-bottom:20px;padding:16px;background:#f8f9fa;border-radius:8px}
+.edit-inp{padding:4px 6px;border:1px solid #d0d0d0;border-radius:4px;font-size:13px;font-family:inherit;outline:none}
+.hidden{display:none}
+.period-bar{display:flex;gap:8px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+.period-bar label{font-size:12px;font-weight:600;color:#555}
+.period-btn{padding:6px 14px;border:1px solid #d0d0d0;background:#fff;border-radius:6px;font-size:12px;cursor:pointer;font-family:inherit}
+.period-btn.active{background:#1a1a2e;color:#fff;border-color:#1a1a2e}
+.sticky-col{position:sticky;left:0;background:#fff;z-index:1}
+.total-row .sticky-col{background:#f0f4e8}
+.jenis-badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600}
+.jenis-pendapatan{background:#e8f5e9;color:#2e7d32}
+.jenis-biaya{background:#ffebee;color:#c62828}
+.jenis-transfer{background:#e3f2fd;color:#1565c0}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:12px 24px;background:#1a1a2e;color:#fff;border-radius:8px;font-size:13px;z-index:999;opacity:0;transition:opacity .3s}
+.toast.show{opacity:1}
+.credits{position:fixed;bottom:8px;right:12px;font-size:10px;color:#aaa;text-align:right;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="root">
+  <div class="header">
+    <div class="brand">💰 Catat Uang</div>
+    <div class="ver">versi 1.006</div>
+  </div>
+  <div class="tabs">
+    <button class="tab active" data-tab="jurnal"><span>📝</span> Jurnal</button>
+    <button class="tab" data-tab="neraca"><span>⚖️</span> Neraca</button>
+    <button class="tab" data-tab="pl"><span>📊</span> Laba Rugi</button>
+    <button class="tab" data-tab="coa"><span>📋</span> COA</button>
+  </div>
+  <div class="toolbar">
+    <button class="btn-tool btn-export" id="btn-export">📥 Export Excel</button>
+    <button class="btn-tool btn-import" id="btn-import">📤 Import Excel</button>
+    <button class="btn-tool btn-reset" id="btn-reset">🔄 Reset</button>
+  </div>
+  <input type="file" id="file-input" accept=".xlsx,.xls" style="display:none">
+  <div id="content"></div>
+</div>
+<div class="credits">Created by iipbachtiar<br>Contact support: ipmawan.1988@gmail.com</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const DEFAULT_COA=[
+{code:"1001",name:"Kas",type:"Neraca",group:"Aset",normal:"Debit"},
+{code:"1002",name:"Bank 1",type:"Neraca",group:"Aset",normal:"Debit"},
+{code:"1003",name:"Bank 2",type:"Neraca",group:"Aset",normal:"Debit"},
+{code:"1004",name:"E-Wallet",type:"Neraca",group:"Aset",normal:"Debit"},
+{code:"1005",name:"Piutang",type:"Neraca",group:"Aset",normal:"Debit"},
+{code:"2001",name:"Kartu Kredit 1",type:"Neraca",group:"Liabilitas",normal:"Kredit"},
+{code:"2002",name:"Kartu Kredit 2",type:"Neraca",group:"Liabilitas",normal:"Kredit"},
+{code:"2003",name:"Utang Pribadi",type:"Neraca",group:"Liabilitas",normal:"Kredit"},
+{code:"4001",name:"Pendapatan Gaji",type:"Laba Rugi",group:"Pendapatan",normal:"Kredit"},
+{code:"4002",name:"Pendapatan Freelance",type:"Laba Rugi",group:"Pendapatan",normal:"Kredit"},
+{code:"4003",name:"Pendapatan Investasi",type:"Laba Rugi",group:"Pendapatan",normal:"Kredit"},
+{code:"4004",name:"Pendapatan Usaha",type:"Laba Rugi",group:"Pendapatan",normal:"Kredit"},
+{code:"4005",name:"Pendapatan Lain-lain",type:"Laba Rugi",group:"Pendapatan",normal:"Kredit"},
+{code:"5001",name:"Beban Makan & Minum",type:"Laba Rugi",group:"Beban",normal:"Debit"},
+{code:"5002",name:"Beban Transportasi",type:"Laba Rugi",group:"Beban",normal:"Debit"},
+{code:"5003",name:"Beban Utilitas",type:"Laba Rugi",group:"Beban",normal:"Debit"},
+{code:"5004",name:"Beban Komunikasi",type:"Laba Rugi",group:"Beban",normal:"Debit"},
+{code:"5005",name:"Beban Rumah Tangga",type:"Laba Rugi",group:"Beban",normal:"Debit"},
+{code:"5006",name:"Beban Pendidikan",type:"Laba Rugi",group:"Beban",normal:"Debit"},
+{code:"5007",name:"Beban Kesehatan",type:"Laba Rugi",group:"Beban",normal:"Debit"},
+{code:"5008",name:"Beban Hiburan",type:"Laba Rugi",group:"Beban",normal:"Debit"},
+{code:"5009",name:"Beban Cicilan",type:"Laba Rugi",group:"Beban",normal:"Debit"},
+{code:"5010",name:"Beban Asuransi",type:"Laba Rugi",group:"Beban",normal:"Debit"},
+{code:"5011",name:"Beban Sosial & Keagamaan",type:"Laba Rugi",group:"Beban",normal:"Debit"},
+{code:"5012",name:"Beban Lain-lain",type:"Laba Rugi",group:"Beban",normal:"Debit"},
+];
+
+const MONTHS=["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+let state={coa:[],entries:[],tab:"jurnal",editIdx:-1,editCoa:null,periodMode:"bulanan",jenisTrx:"biaya"};
+
+function load(){try{const d=JSON.parse(localStorage.getItem("pft-data"));if(d){state.coa=d.coa||DEFAULT_COA;state.entries=d.entries||[];if(d.periodMode)state.periodMode=d.periodMode}else{state.coa=DEFAULT_COA;state.entries=[]}}catch{state.coa=DEFAULT_COA;state.entries=[]}}
+function save(){localStorage.setItem("pft-data",JSON.stringify({coa:state.coa,entries:state.entries,periodMode:state.periodMode}))}
+function fmt(n){if(n===0)return"-";const s=Math.abs(n).toLocaleString("id-ID");return n<0?`(${s})`:s}
+function today(){return new Date().toISOString().slice(0,10)}
+function $(s,el){return(el||document).querySelector(s)}
+function $$(s,el){return(el||document).querySelectorAll(s)}
+
+function isNeraca(name){return state.coa.some(a=>a.name===name&&a.type==="Neraca")}
+function isPendapatan(name){return state.coa.some(a=>a.name===name&&a.group==="Pendapatan")}
+function isBeban(name){return state.coa.some(a=>a.name===name&&a.group==="Beban")}
+
+function detectJenis(entry){
+  if(isNeraca(entry.akunPL)) return "transfer";
+  if(isPendapatan(entry.akunPL)) return "pendapatan";
+  return "biaya";
+}
+
+function jenisLabel(j){return j==="transfer"?"Transfer":j==="pendapatan"?"Pendapatan":"Biaya"}
+function jenisBadge(j){return`<span class="jenis-badge jenis-${j}">${jenisLabel(j)}</span>`}
+
+function getPeriods(){
+  if(!state.entries.length)return[];
+  const set=new Set();
+  state.entries.forEach(e=>{if(!e.date)return;const p=e.date.split("-");
+    set.add(state.periodMode==="bulanan"?p[0]+"-"+p[1]:p[0])});
+  return[...set].sort();
+}
+function periodLabel(p){if(state.periodMode==="tahunan")return p;const[y,m]=p.split("-");return MONTHS[parseInt(m)-1]+" "+y}
+function entryPeriodKey(d){if(!d)return"";const p=d.split("-");return state.periodMode==="bulanan"?p[0]+"-"+p[1]:p[0]}
+
+// Tab switching
+document.addEventListener("click",e=>{const t=e.target.closest(".tab");if(t){state.tab=t.dataset.tab;state.editIdx=-1;state.editCoa=null;$$(".tab").forEach(x=>x.classList.remove("active"));t.classList.add("active");render()}});
+
+function dompetAccounts(){return state.coa.filter(a=>a.type==="Neraca")}
+function pendapatanAccounts(){return state.coa.filter(a=>a.group==="Pendapatan")}
+function bebanAccounts(){return state.coa.filter(a=>a.group==="Beban")}
+
+function optsDompet(exclude){
+  return dompetAccounts().filter(a=>a.name!==exclude).map(a=>`<option value="${a.name}">${a.code} - ${a.name}</option>`).join("");
+}
+function optsPendapatan(){return pendapatanAccounts().map(a=>`<option value="${a.name}">${a.code} - ${a.name}</option>`).join("")}
+function optsBeban(){return bebanAccounts().map(a=>`<option value="${a.name}">${a.code} - ${a.name}</option>`).join("")}
+
+// ─── JURNAL ───
+function renderJurnal(){
+  const ed=state.editIdx>=0;
+  const e=ed?state.entries[state.editIdx]:null;
+  const jenis=ed?detectJenis(e):state.jenisTrx;
+  const nominal=ed?(e.debit||e.kredit||""):"";
+  const dompet=ed?e.akunNeraca:"";
+
+  // Akun lawan label & options based on jenis
+  let lawanLabel,lawanOpts;
+  if(jenis==="transfer"){lawanLabel="Dompet Tujuan";lawanOpts=optsDompet(dompet)}
+  else if(jenis==="pendapatan"){lawanLabel="Kategori Pendapatan";lawanOpts=optsPendapatan()}
+  else{lawanLabel="Kategori Biaya";lawanOpts=optsBeban()}
+
+  let h=`<div class="card"><div class="card-title">${ed?"Edit Transaksi":"Input Transaksi"}</div>
+  <div class="form-grid">
+    <label class="field">Tanggal<input type="date" class="inp" id="j-date" value="${ed?e.date:today()}"></label>
+    <label class="field">Keterangan<input class="inp" id="j-desc" value="${ed?e.desc:""}" placeholder="Deskripsi transaksi"></label>
+    <label class="field">Pilih Dompet<select class="inp" id="j-dompet"><option value="">-- Pilih Dompet --</option>${dompetAccounts().map(a=>`<option value="${a.name}">${a.code} - ${a.name}</option>`).join("")}</select></label>
+    <label class="field">Jenis Transaksi
+      <select class="inp" id="j-jenis">
+        <option value="biaya" ${jenis==="biaya"?"selected":""}>💸 Biaya</option>
+        <option value="pendapatan" ${jenis==="pendapatan"?"selected":""}>💰 Pendapatan</option>
+        <option value="transfer" ${jenis==="transfer"?"selected":""}>🔄 Transfer</option>
+      </select>
+    </label>
+    <label class="field" id="lawan-label">${lawanLabel}<select class="inp" id="j-lawan"><option value="">-- Pilih --</option>${lawanOpts}</select></label>
+    <label class="field">Nominal<input type="number" class="inp" id="j-nominal" value="${nominal}" placeholder="0"></label>
+  </div>
+  <div class="btn-row"><button class="btn-p" id="j-save">${ed?"Update":"Simpan"}</button>${ed?'<button class="btn-s" id="j-cancel">Batal</button>':''}</div></div>`;
+
+  // Transaction list
+  h+=`<div class="card"><div class="card-title">Daftar Transaksi (${state.entries.length})</div>`;
+  if(!state.entries.length){h+=`<div class="empty">Belum ada transaksi.</div>`}
+  else{
+    h+=`<div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Keterangan</th><th>Dompet</th><th>Jenis</th><th>Kategori / Tujuan</th><th>Nominal</th><th></th></tr></thead><tbody>`;
+    [...state.entries].reverse().forEach((en,ri)=>{
+      const i=state.entries.length-1-ri;
+      const j=detectJenis(en);
+      const nom=en.debit||en.kredit||0;
+      h+=`<tr class="${ri%2?'row-alt':''}">
+        <td>${en.date}</td><td>${en.desc}</td><td>${en.akunNeraca}</td>
+        <td>${jenisBadge(j)}</td><td>${en.akunPL}</td>
+        <td class="num">${fmt(nom)}</td>
+        <td style="white-space:nowrap"><button class="btn-sm j-edit" data-i="${i}">✏️</button><button class="btn-sm j-del" data-i="${i}">🗑️</button></td></tr>`;
+    });
+    h+=`</tbody></table></div>`;
+  }
+  h+=`</div>`;return h;
+}
+
+// ─── PERIOD BAR ───
+function periodBar(){
+  return`<div class="period-bar"><label>Periode:</label>
+    <button class="period-btn ${state.periodMode==='bulanan'?'active':''}" data-pm="bulanan">Bulanan</button>
+    <button class="period-btn ${state.periodMode==='tahunan'?'active':''}" data-pm="tahunan">Tahunan</button></div>`;
+}
+
+// ─── NERACA (akumulatif, fixed transfer logic) ───
+function renderNeraca(){
+  const periods=getPeriods();
+
+  function calcCumulative(name,upToPeriod){
+    let d=0,k=0;
+    state.entries.forEach(e=>{
+      if(entryPeriodKey(e.date)>upToPeriod)return;
+      // Primary dompet: normal debit/kredit
+      if(e.akunNeraca===name){d+=e.debit||0;k+=e.kredit||0}
+      // Akun lawan (untuk transfer antar dompet): SWAP debit/kredit
+      if(e.akunPL===name&&isNeraca(name)){d+=e.kredit||0;k+=e.debit||0}
+    });
+    return{d,k};
+  }
+
+  function section(title,accounts,color,isLiab){
+    const pt={};periods.forEach(p=>pt[p]=0);
+    let rows=accounts.map(a=>{
+      let cells=periods.map(p=>{
+        const c=calcCumulative(a.name,p);const s=isLiab?c.k-c.d:c.d-c.k;pt[p]+=s;
+        return`<td class="num">${fmt(s)}</td>`;
+      }).join("");
+      return`<tr><td class="sticky-col">${a.code}</td><td class="sticky-col" style="left:60px">${a.name}</td>${cells}</tr>`;
+    }).join("");
+    let tc=periods.map(p=>`<td class="num" style="font-weight:700">${fmt(pt[p])}</td>`).join("");
+    return{html:`<div style="margin-bottom:24px"><div class="section-head" style="border-left-color:${color}">${title}</div>
+      <div class="table-wrap"><table><thead><tr><th class="sticky-col">Kode</th><th class="sticky-col" style="left:60px">Nama Akun</th>${periods.map(p=>`<th class="num">s.d. ${periodLabel(p)}</th>`).join("")}</tr></thead>
+      <tbody>${rows}<tr class="total-row"><td class="sticky-col" colspan="2"><strong>Total ${title}</strong></td>${tc}</tr></tbody></table></div></div>`,pt};
+  }
+
+  const aset=section("Aset",state.coa.filter(a=>a.group==="Aset"),"#2e7d32",false);
+  const liab=section("Liabilitas",state.coa.filter(a=>a.group==="Liabilitas"),"#c62828",true);
+  let nwCells=periods.map(p=>{const nw=(aset.pt[p]||0)-(liab.pt[p]||0);
+    return`<td class="num ${nw>=0?'green':'red'}" style="font-weight:700">${fmt(nw)}</td>`}).join("");
+
+  return`<div class="card"><div class="card-title">Neraca Pribadi</div>${periodBar()}
+    ${!periods.length?'<div class="empty">Belum ada transaksi.</div>':`
+    ${aset.html}${liab.html}
+    <div class="table-wrap"><table><tr style="border-top:3px double #333"><td class="sticky-col" colspan="2" style="font-weight:700;font-size:14px;padding:12px 10px">Kekayaan Bersih</td>${nwCells}</tr></table></div>`}</div>`;
+}
+
+// ─── LABA RUGI ───
+function renderPL(){
+  const periods=getPeriods();
+  function calcPeriod(name,period){let t=0;state.entries.forEach(e=>{if(entryPeriodKey(e.date)===period&&e.akunPL===name)t+=(e.debit||0)+(e.kredit||0)});return t}
+  function calcAll(name){let t=0;state.entries.forEach(e=>{if(e.akunPL===name)t+=(e.debit||0)+(e.kredit||0)});return t}
+
+  function section(title,accounts,color){
+    let totalAll=0;const pt={};periods.forEach(p=>pt[p]=0);
+    let rows=accounts.map(a=>{
+      const jAll=calcAll(a.name);totalAll+=jAll;
+      let cells=periods.map(p=>{const v=calcPeriod(a.name,p);pt[p]+=v;return`<td class="num">${fmt(v)}</td>`}).join("");
+      return`<tr><td class="sticky-col">${a.code}</td><td class="sticky-col" style="left:60px">${a.name}</td>${cells}<td class="num" style="font-weight:600">${fmt(jAll)}</td></tr>`;
+    }).join("");
+    let tc=periods.map(p=>`<td class="num" style="font-weight:700">${fmt(pt[p])}</td>`).join("");
+    return{html:`<div style="margin-bottom:24px"><div class="section-head" style="border-left-color:${color}">${title}</div>
+      <div class="table-wrap"><table><thead><tr><th class="sticky-col">Kode</th><th class="sticky-col" style="left:60px">Nama Akun</th>${periods.map(p=>`<th class="num">${periodLabel(p)}</th>`).join("")}<th class="num">TOTAL</th></tr></thead>
+      <tbody>${rows}<tr class="total-row"><td class="sticky-col" colspan="2"><strong>Total ${title}</strong></td>${tc}<td class="num" style="font-weight:700">${fmt(totalAll)}</td></tr></tbody></table></div></div>`,total:totalAll,pt};
+  }
+
+  const inc=section("Pendapatan",state.coa.filter(a=>a.group==="Pendapatan"),"#1565c0");
+  const exp=section("Beban",state.coa.filter(a=>a.group==="Beban"),"#e65100");
+  const surplus=inc.total-exp.total;
+  let sc=periods.map(p=>{const s=(inc.pt[p]||0)-(exp.pt[p]||0);return`<td class="num ${s>=0?'green':'red'}" style="font-weight:700">${fmt(s)}</td>`}).join("");
+
+  return`<div class="card"><div class="card-title">Laporan Laba Rugi</div>${periodBar()}
+    ${!periods.length?'<div class="empty">Belum ada transaksi.</div>':`
+    ${inc.html}${exp.html}
+    <div class="table-wrap"><table><tr style="border-top:3px double #333"><td class="sticky-col" colspan="2" style="font-weight:700;font-size:14px;padding:12px 10px">Surplus / (Defisit)</td>${sc}<td class="num ${surplus>=0?'green':'red'}" style="font-weight:700;font-size:16px;padding:12px 10px">${fmt(surplus)}</td></tr></table></div>`}</div>`;
+}
+
+// ─── COA ───
+function renderCOA(){
+  const go=["Aset","Liabilitas","Pendapatan","Beban"];
+  const gc={Aset:"#2e7d32",Liabilitas:"#c62828",Pendapatan:"#1565c0",Beban:"#e65100"};
+  const grouped={};state.coa.forEach(a=>{(grouped[a.group]=grouped[a.group]||[]).push(a)});
+
+  let h=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+    <div class="card-title" style="margin-bottom:0">Chart of Accounts</div>
+    <button class="btn-p" id="coa-toggle-add">+ Tambah Akun</button></div>
+    <div class="add-form hidden" id="coa-add-form"><div class="form-grid">
+      <label class="field">Kode<input class="inp" id="coa-code" placeholder="cth: 1006"></label>
+      <label class="field">Nama Akun<input class="inp" id="coa-name" placeholder="cth: Deposito"></label>
+      <label class="field">Tipe<select class="inp" id="coa-type"><option>Neraca</option><option>Laba Rugi</option></select></label>
+      <label class="field">Kelompok<select class="inp" id="coa-group"><option>Aset</option><option>Liabilitas</option></select></label>
+      <div style="grid-column:1/-1"><button class="btn-p" id="coa-save">Simpan Akun</button></div></div></div>`;
+
+  go.forEach(g=>{
+    h+=`<div style="margin-bottom:20px"><div class="section-head" style="border-left-color:${gc[g]}">${g}</div>
+      <div class="table-wrap"><table><thead><tr><th>Kode</th><th>Nama Akun</th><th>Saldo Normal</th><th></th></tr></thead><tbody>`;
+    (grouped[g]||[]).forEach(a=>{
+      if(state.editCoa===a.code){
+        h+=`<tr><td><input class="edit-inp" id="ec-code" value="${a.code}" style="width:70px"></td>
+          <td><input class="edit-inp" id="ec-name" value="${a.name}" style="width:100%"></td>
+          <td>${a.normal}</td><td style="white-space:nowrap"><button class="btn-sm ec-save" data-code="${a.code}">✅</button><button class="btn-sm" id="ec-cancel">❌</button></td></tr>`;
+      }else{
+        h+=`<tr><td>${a.code}</td><td>${a.name}</td><td>${a.normal}</td>
+          <td style="white-space:nowrap"><button class="btn-sm coa-edit" data-code="${a.code}">✏️</button><button class="btn-sm coa-del" data-code="${a.code}">🗑️</button></td></tr>`;
+      }
+    });
+    h+=`</tbody></table></div></div>`;
+  });
+  h+=`</div>`;return h;
+}
+
+function render(){
+  const c=$("#content");
+  if(state.tab==="jurnal")c.innerHTML=renderJurnal();
+  else if(state.tab==="neraca")c.innerHTML=renderNeraca();
+  else if(state.tab==="pl")c.innerHTML=renderPL();
+  else if(state.tab==="coa")c.innerHTML=renderCOA();
+  bindEvents();
+}
+
+function updateLawanDropdown(){
+  const jenis=$("#j-jenis").value;
+  const dompet=$("#j-dompet").value;
+  const lbl=$("#lawan-label");
+  const sel=$("#j-lawan");
+  if(jenis==="transfer"){lbl.childNodes[0].textContent="Dompet Tujuan";sel.innerHTML=`<option value="">-- Pilih Dompet Tujuan --</option>${optsDompet(dompet)}`}
+  else if(jenis==="pendapatan"){lbl.childNodes[0].textContent="Kategori Pendapatan";sel.innerHTML=`<option value="">-- Pilih --</option>${optsPendapatan()}`}
+  else{lbl.childNodes[0].textContent="Kategori Biaya";sel.innerHTML=`<option value="">-- Pilih --</option>${optsBeban()}`}
+}
+
+function bindEvents(){
+  // Period
+  $$(".period-btn").forEach(b=>b.onclick=()=>{state.periodMode=b.dataset.pm;save();render()});
+
+  // Jurnal: jenis & dompet change
+  const jJenis=$("#j-jenis");
+  if(jJenis){
+    jJenis.onchange=()=>{state.jenisTrx=jJenis.value;updateLawanDropdown()};
+    const jDompet=$("#j-dompet");
+    if(jDompet)jDompet.onchange=()=>{if(jJenis.value==="transfer")updateLawanDropdown()};
+  }
+
+  // Jurnal save
+  const jSave=$("#j-save");
+  if(jSave)jSave.onclick=()=>{
+    const date=$("#j-date").value,desc=$("#j-desc").value;
+    const dompet=$("#j-dompet").value,jenis=$("#j-jenis").value;
+    const lawan=$("#j-lawan").value,nominal=Number($("#j-nominal").value)||0;
+    if(!date||!dompet||!lawan||!nominal)return;
+
+    let entry;
+    if(jenis==="pendapatan"){
+      // Uang masuk ke dompet
+      entry={date,desc,akunNeraca:dompet,akunPL:lawan,debit:nominal,kredit:0};
+    }else if(jenis==="biaya"){
+      // Uang keluar dari dompet
+      entry={date,desc,akunNeraca:dompet,akunPL:lawan,debit:0,kredit:nominal};
+    }else{
+      // Transfer: dompet=asal(kredit), lawan=tujuan
+      entry={date,desc,akunNeraca:dompet,akunPL:lawan,debit:0,kredit:nominal};
+    }
+
+    if(state.editIdx>=0){state.entries[state.editIdx]=entry;state.editIdx=-1}
+    else state.entries.push(entry);
+    save();render();
+  };
+
+  const jCancel=$("#j-cancel");if(jCancel)jCancel.onclick=()=>{state.editIdx=-1;render()};
+
+  $$(".j-edit").forEach(b=>b.onclick=()=>{
+    state.editIdx=parseInt(b.dataset.i);
+    const e=state.entries[state.editIdx];
+    state.jenisTrx=detectJenis(e);
+    render();
+    // Set values after render
+    if($("#j-dompet"))$("#j-dompet").value=e.akunNeraca;
+    if($("#j-jenis"))$("#j-jenis").value=state.jenisTrx;
+    updateLawanDropdown();
+    if($("#j-lawan"))$("#j-lawan").value=e.akunPL;
+  });
+  $$(".j-del").forEach(b=>b.onclick=()=>{state.entries.splice(parseInt(b.dataset.i),1);state.editIdx=-1;save();render()});
+
+  // Set dompet value on edit
+  if(state.editIdx>=0&&state.tab==="jurnal"){
+    const e=state.entries[state.editIdx];
+    if($("#j-dompet"))$("#j-dompet").value=e.akunNeraca;
+    if($("#j-lawan"))$("#j-lawan").value=e.akunPL;
+  }
+
+  // COA
+  const ta=$("#coa-toggle-add");if(ta)ta.onclick=()=>{const f=$("#coa-add-form");f.classList.toggle("hidden");ta.textContent=f.classList.contains("hidden")?"+ Tambah Akun":"Tutup"};
+  const ct=$("#coa-type");if(ct)ct.onchange=()=>{const g=$("#coa-group");g.innerHTML="";(ct.value==="Neraca"?["Aset","Liabilitas"]:["Pendapatan","Beban"]).forEach(v=>{g.innerHTML+=`<option>${v}</option>`})};
+  const cs=$("#coa-save");if(cs)cs.onclick=()=>{
+    const code=$("#coa-code").value.trim(),name=$("#coa-name").value.trim(),type=$("#coa-type").value,group=$("#coa-group").value;
+    if(!code||!name||state.coa.some(a=>a.code===code))return;
+    state.coa.push({code,name,type,group,normal:["Aset","Beban"].includes(group)?"Debit":"Kredit"});
+    state.coa.sort((a,b)=>a.code.localeCompare(b.code));save();render()};
+  $$(".coa-edit").forEach(b=>b.onclick=()=>{state.editCoa=b.dataset.code;render()});
+  $$(".coa-del").forEach(b=>b.onclick=()=>{state.coa=state.coa.filter(a=>a.code!==b.dataset.code);save();render()});
+  $$(".ec-save").forEach(b=>b.onclick=()=>{
+    const old=state.coa.find(a=>a.code===b.dataset.code),nn=$("#ec-name").value.trim();if(!nn)return;
+    const oldName=old.name;old.code=$("#ec-code").value.trim()||old.code;old.name=nn;
+    if(oldName!==nn)state.entries.forEach(e=>{if(e.akunNeraca===oldName)e.akunNeraca=nn;if(e.akunPL===oldName)e.akunPL=nn});
+    state.editCoa=null;save();render()});
+  const ec=$("#ec-cancel");if(ec)ec.onclick=()=>{state.editCoa=null;render()};
+}
+
+load();render();
+
+// Toast
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2500)}
+
+// Export
+$("#btn-export").onclick=()=>{
+  const wb=XLSX.utils.book_new();
+  const cd=[["Kode","Nama Akun","Tipe","Kelompok","Saldo Normal"]];
+  state.coa.forEach(a=>cd.push([a.code,a.name,a.type,a.group,a.normal]));
+  const ws1=XLSX.utils.aoa_to_sheet(cd);ws1["!cols"]=[{wch:10},{wch:30},{wch:12},{wch:14},{wch:12}];
+  XLSX.utils.book_append_sheet(wb,ws1,"COA");
+  const jd=[["Tanggal","Keterangan","Akun Neraca","Akun Lawan","Debit","Kredit"]];
+  state.entries.forEach(e=>jd.push([e.date,e.desc,e.akunNeraca,e.akunPL,e.debit||"",e.kredit||""]));
+  const ws2=XLSX.utils.aoa_to_sheet(jd);ws2["!cols"]=[{wch:12},{wch:30},{wch:24},{wch:24},{wch:14},{wch:14}];
+  XLSX.utils.book_append_sheet(wb,ws2,"Jurnal");
+  XLSX.writeFile(wb,`CatatUang_Backup_${new Date().toISOString().slice(0,10).replace(/-/g,"")}.xlsx`);
+  toast("✅ Export berhasil");
+};
+
+// Import
+$("#btn-import").onclick=()=>$("#file-input").click();
+$("#file-input").onchange=ev=>{
+  const file=ev.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{try{
+    const wb=XLSX.read(e.target.result,{type:"array"});
+    if(wb.SheetNames.includes("COA")){const rows=XLSX.utils.sheet_to_json(wb.Sheets["COA"],{header:1});const nc=[];
+      for(let i=1;i<rows.length;i++){const r=rows[i];if(r[0]&&r[1])nc.push({code:String(r[0]),name:String(r[1]),type:r[2]||"Neraca",group:r[3]||"Aset",normal:r[4]||"Debit"})}
+      if(nc.length)state.coa=nc}
+    if(wb.SheetNames.includes("Jurnal")){const rows=XLSX.utils.sheet_to_json(wb.Sheets["Jurnal"],{header:1});const ne=[];
+      for(let i=1;i<rows.length;i++){const r=rows[i];if(r[0]&&r[2]){let dv=r[0];
+        if(typeof dv==="number"){const d=XLSX.SSF.parse_date_code(dv);dv=`${d.y}-${String(d.m).padStart(2,"0")}-${String(d.d).padStart(2,"0")}`}
+        ne.push({date:String(dv),desc:String(r[1]||""),akunNeraca:String(r[2]),akunPL:String(r[3]||""),debit:Number(r[4])||0,kredit:Number(r[5])||0})}}
+      state.entries=ne}
+    save();render();toast(`✅ Import: ${state.coa.length} akun, ${state.entries.length} transaksi`);
+  }catch{toast("❌ Gagal import")}ev.target.value=""};
+  reader.readAsArrayBuffer(file);
+};
+
+// Reset
+$("#btn-reset").onclick=()=>{if(confirm("Yakin reset semua data?")){state.coa=JSON.parse(JSON.stringify(DEFAULT_COA));state.entries=[];save();render();toast("🔄 Data di-reset")}};
+</script>
+</body>
+</html>
